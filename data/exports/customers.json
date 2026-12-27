@@ -1,0 +1,162 @@
+{
+  "night_customers": 8968,
+  "night_repeat_customers": 7687,
+  "night_repeat_rate_pct": 85.72,
+  "frequency": [
+    {
+      "night_orders": 1,
+      "customers": 1281,
+      "label": "1"
+    },
+    {
+      "night_orders": 2,
+      "customers": 2056,
+      "label": "2"
+    },
+    {
+      "night_orders": 3,
+      "customers": 2060,
+      "label": "3"
+    },
+    {
+      "night_orders": 4,
+      "customers": 1600,
+      "label": "4"
+    },
+    {
+      "night_orders": 5,
+      "customers": 1046,
+      "label": "5"
+    },
+    {
+      "night_orders": 6,
+      "customers": 549,
+      "label": "6"
+    },
+    {
+      "night_orders": 7,
+      "customers": 233,
+      "label": "7"
+    },
+    {
+      "night_orders": 8,
+      "customers": 143,
+      "label": "8+"
+    }
+  ],
+  "post_frequency": [
+    {
+      "orders": 1,
+      "customers": 5863,
+      "label": "1"
+    },
+    {
+      "orders": 2,
+      "customers": 5894,
+      "label": "2"
+    },
+    {
+      "orders": 3,
+      "customers": 5398,
+      "label": "3"
+    },
+    {
+      "orders": 4,
+      "customers": 4697,
+      "label": "4"
+    },
+    {
+      "orders": 5,
+      "customers": 3898,
+      "label": "5"
+    },
+    {
+      "orders": 6,
+      "customers": 2997,
+      "label": "6"
+    },
+    {
+      "orders": 7,
+      "customers": 2392,
+      "label": "7"
+    },
+    {
+      "orders": 8,
+      "customers": 1749,
+      "label": "8"
+    },
+    {
+      "orders": 9,
+      "customers": 1339,
+      "label": "9"
+    },
+    {
+      "orders": 10,
+      "customers": 3353,
+      "label": "10+"
+    }
+  ],
+  "by_city": [
+    {
+      "city": "Bengaluru",
+      "night_customers": 3089,
+      "repeat_customers": 2655,
+      "repeat_rate_pct": 85.95,
+      "mean_night_orders": 3.26
+    },
+    {
+      "city": "Mumbai",
+      "night_customers": 2736,
+      "repeat_customers": 2352,
+      "repeat_rate_pct": 85.96,
+      "mean_night_orders": 3.28
+    },
+    {
+      "city": "Gurugram",
+      "night_customers": 1583,
+      "repeat_customers": 1359,
+      "repeat_rate_pct": 85.85,
+      "mean_night_orders": 3.31
+    },
+    {
+      "city": "Hyderabad",
+      "night_customers": 1560,
+      "repeat_customers": 1321,
+      "repeat_rate_pct": 84.68,
+      "mean_night_orders": 3.244
+    }
+  ],
+  "behaviour": [
+    {
+      "segment": "One night order",
+      "customers": 1281,
+      "post_launch_orders": 5669,
+      "orders_per_customer": 4.425,
+      "aov": 549.87,
+      "night_order_share_pct": 22.6
+    },
+    {
+      "segment": "Two or more night orders",
+      "customers": 7687,
+      "post_launch_orders": 54516,
+      "orders_per_customer": 7.092,
+      "aov": 523.67,
+      "night_order_share_pct": 51.47
+    }
+  ],
+  "habit": [
+    {
+      "segment": "Tried night after launch",
+      "customers": 7775,
+      "pre_orders_per_week": 0.498,
+      "post_orders_per_week": 0.865
+    },
+    {
+      "segment": "Pre-launch customers with no night order",
+      "customers": 28469,
+      "pre_orders_per_week": 0.493,
+      "post_orders_per_week": 0.465
+    }
+  ],
+  "habit_note": "Restricted to customers with at least one delivered order before launch. Night adoption is chosen by the customer, so the gap is descriptive rather than a causal estimate of the night launch."
+}

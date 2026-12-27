@@ -1,0 +1,122 @@
+{
+  "raw_rows": 340249,
+  "raw_status": {
+    "DELIVERED": 321328,
+    "REFUNDED": 10128,
+    "CANCELLED": 8793
+  },
+  "utc_rows": 102224,
+  "legacy_pos_rows": 102224,
+  "duplicate_rows_removed": 3702,
+  "unique_order_ids": 336547,
+  "test_rows_raw": 917,
+  "test_orders_removed": 900,
+  "rows_after_dedup_and_test_removal": 335647,
+  "delivered_orders": 316981,
+  "cancelled_orders": 8661,
+  "refund_rows": 10005,
+  "city_rows_needing_correction": 102359,
+  "city_store_conflicts_after_map": 0,
+  "raw_city_counts": [
+    {
+      "raw_city": "Bengaluru",
+      "rows": 80300,
+      "canonical_city": "Bengaluru",
+      "needs_correction": false
+    },
+    {
+      "raw_city": "Mumbai",
+      "rows": 72839,
+      "canonical_city": "Mumbai",
+      "needs_correction": false
+    },
+    {
+      "raw_city": "Gurugram",
+      "rows": 42640,
+      "canonical_city": "Gurugram",
+      "needs_correction": false
+    },
+    {
+      "raw_city": "Hyderabad",
+      "rows": 42111,
+      "canonical_city": "Hyderabad",
+      "needs_correction": false
+    },
+    {
+      "raw_city": "Bombay",
+      "rows": 15687,
+      "canonical_city": "Mumbai",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "mumbai",
+      "rows": 15577,
+      "canonical_city": "Mumbai",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "bengaluru ",
+      "rows": 11624,
+      "canonical_city": "Bengaluru",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "Bangalore",
+      "rows": 11578,
+      "canonical_city": "Bengaluru",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "BLR",
+      "rows": 11501,
+      "canonical_city": "Bengaluru",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "Gurgaon",
+      "rows": 9228,
+      "canonical_city": "Gurugram",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "gurugram",
+      "rows": 9088,
+      "canonical_city": "Gurugram",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "hyderabad ",
+      "rows": 9041,
+      "canonical_city": "Hyderabad",
+      "needs_correction": true
+    },
+    {
+      "raw_city": "Hyd",
+      "rows": 9035,
+      "canonical_city": "Hyderabad",
+      "needs_correction": true
+    }
+  ],
+  "utc_rows_retained_as_kept_copy": 100453,
+  "duplicate_pairs_with_utc_and_ist_copies": 1547,
+  "min_timestamp_ist": "2026-08-03 06:00:31",
+  "max_timestamp_ist": "2026-11-23 05:03:47",
+  "launch_ist": "2026-09-28 00:00:00",
+  "night_definition": "[00:00, 04:00) IST \u2014 hours 0, 1, 2 and 3",
+  "margin": 0.22,
+  "packaging": 7.0,
+  "night_store_cost": 2300.0,
+  "status_after_cleaning": {
+    "delivered": 316981,
+    "cancelled": 8661,
+    "refunded": 10005
+  },
+  "rules": [
+    "One row is kept per order_id. Extra rows are duplicate records of the same order.",
+    "City aliases are mapped to Bengaluru, Mumbai, Gurugram and Hyderabad, then checked against the store's city.",
+    "Timestamps ending in Z are UTC and are converted to IST. Naive timestamps from the app are already IST.",
+    "Orders with is_test = True are removed after deduplication.",
+    "Delivered-order metrics use status = DELIVERED. Cancelled orders are excluded. Refund rows are linked by order_id and are not counted as orders.",
+    "Night is 00:00\u201304:00 IST, implemented as hour < 4. Launch is 28 September 2026, 00:00 IST."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "project": "ZIPPTO NIGHT OWL",
+  "generated_from": "orders.csv, customers.csv, stores.csv, riders.csv, experiment_assignment.csv, cost_sheet.json, cost_rider_by_hour.csv",
+  "sql_crosscheck": "passed",
+  "launch": "2026-09-28T00:00:00+05:30",
+  "night": "[00:00, 04:00) IST"
+}

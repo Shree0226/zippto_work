@@ -1,0 +1,112 @@
+{
+  "questions": [
+    {
+      "id": "q01",
+      "number": 1,
+      "question": "How many delivered orders are there after cleaning (all 16 weeks)?",
+      "answer": "316,981",
+      "methodology": "Raw orders are deduplicated on order_id, test orders are removed, timestamps are converted to IST, and only status = DELIVERED is counted. Refund rows stay out of the order count. The window is every delivered order in the file, from the first timestamp through the last.",
+      "sql": "SELECT count(*) AS delivered_orders\n        FROM delivered_econ;",
+      "interpretation": "This is the cleaned base for every later rate. Cancelled orders and refund rows are real events, but they are not delivered orders."
+    },
+    {
+      "id": "q02",
+      "number": 2,
+      "question": "What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.",
+      "answer": "Bengaluru \u20b932,123,771.74, Mumbai \u20b929,164,027.49, Gurugram \u20b917,017,372.66, Hyderabad \u20b916,815,852.52",
+      "methodology": "For delivered orders placed at or after 28 September 2026 00:00 IST, net GMV is the order GMV plus the linked refund GMV (refunds are stored as negative amounts). Refunds are attached by stripping the -R suffix, and the city is the corrected order city.",
+      "sql": "SELECT city, round(sum(net_gmv), 2) AS net_gmv\n        FROM delivered_econ\n        WHERE since_launch\n        GROUP BY city\n        ORDER BY net_gmv DESC;",
+      "interpretation": "Net GMV ranks the cities by goods sold after refunds. It is not profit: rider, packaging and night-store costs are still to come."
+    },
+    {
+      "id": "q03",
+      "number": 3,
+      "question": "What share of orders since launch are night orders (%)?",
+      "answer": "16.89%",
+      "methodology": "Night share is delivered orders with IST hour in {0, 1, 2, 3} divided by all delivered orders since launch. The 04:00 hour is day, consistent with the rider-cost table, where the \u20b958 night rate applies only to hours 0\u20133.",
+      "sql": "SELECT round(100.0 * avg(CASE WHEN is_night THEN 1 ELSE 0 END), 2) AS night_share_pct\n        FROM delivered_econ\n        WHERE since_launch;",
+      "interpretation": "Night is a small slice of post-launch volume, so a fixed cost charged on every store-night has to be earned by relatively few orders."
+    },
+    {
+      "id": "q04",
+      "number": 4,
+      "question": "What is the average order value (GMV) of night orders and of day orders since launch?",
+      "answer": "Night \u20b9475.08; day \u20b9575.30",
+      "methodology": "Average order value is the arithmetic mean of GMV on delivered orders since launch, split by the night window. Refunds and discounts are not deducted here; the question asks for GMV.",
+      "sql": "SELECT\n            round(avg(CASE WHEN is_night THEN gmv END), 2) AS night_aov,\n            round(avg(CASE WHEN NOT is_night THEN gmv END), 2) AS day_aov\n        FROM delivered_econ\n        WHERE since_launch;",
+      "interpretation": "A higher night basket helps the goods margin, but it has to be read next to the \u20b958 rider cost and the night-store fixed cost."
+    },
+    {
+      "id": "q05",
+      "number": 5,
+      "question": "What is the on-time % for night and for day orders since launch?",
+      "answer": "Night 80.31%; day 66.58%",
+      "methodology": "An order is on time when delivered_minutes is less than or equal to promised_minutes. The percentage is the share of delivered orders since launch in each daypart.",
+      "sql": "SELECT\n            round(100.0 * avg(CASE WHEN is_night THEN CAST(on_time AS INTEGER) END), 2) AS night_ontime_pct,\n            round(100.0 * avg(CASE WHEN NOT is_night THEN CAST(on_time AS INTEGER) END), 2) AS day_ontime_pct\n        FROM delivered_econ\n        WHERE since_launch;",
+      "interpretation": "Service reliability is part of whether the night operation is operationally under control, separate from whether it makes money."
+    },
+    {
+      "id": "q06",
+      "number": 6,
+      "question": "What is the contribution margin per order for night and for day orders since launch?",
+      "answer": "Night \u20b9-25.62; day \u20b994.88",
+      "methodology": "Net revenue = 22% \u00d7 (GMV \u2212 discount + refund GMV) + delivery fee. Refund GMV is negative and is linked to the parent order. Variable contribution subtracts the hour-specific rider cost and \u20b97 packaging. Night contribution also subtracts \u20b92,300 for every night-enabled store on every night since launch, including store-nights with zero orders. Day orders carry no night-store cost. The total is divided by delivered orders in that daypart.",
+      "sql": "WITH costs AS (\n            SELECT\n                (SELECT sum(store_cost) FROM store_nights) AS night_store_cost,\n                sum(CASE WHEN is_night THEN variable_cm END) AS night_variable_cm,\n                sum(CASE WHEN NOT is_night THEN variable_cm END) AS day_variable_cm,\n                sum(CASE WHEN is_night THEN 1 ELSE 0 END) AS night_orders,\n                sum(CASE WHEN NOT is_night THEN 1 ELSE 0 END) AS day_orders\n            FROM delivered_econ\n            WHERE since_launch\n        )\n        SELECT\n            round((night_variable_cm - night_store_cost) / night_orders, 2) AS night_cm_per_order,\n            round(day_variable_cm / day_orders, 2) AS day_cm_per_order\n        FROM costs;",
+      "interpretation": "This is the number the CFO asked for. A positive variable margin can still become a negative fully loaded night margin once empty store-nights are included."
+    },
+    {
+      "id": "q07",
+      "number": 7,
+      "question": "Which city has the most negative contribution margin per night order?",
+      "answer": "Hyderabad (\u20b9-56.49 per night order)",
+      "methodology": "The night contribution margin is rebuilt inside each city. Each city is charged \u20b92,300 times its own night-enabled stores times the number of nights since launch, including nights those stores took no orders. The most negative per-order result is selected.",
+      "sql": "WITH city_cost AS (\n            SELECT city, sum(store_cost) AS night_store_cost\n            FROM store_nights\n            GROUP BY city\n        ),\n        city_orders AS (\n            SELECT city,\n                   sum(variable_cm) AS variable_cm,\n                   count(*) AS orders\n            FROM delivered_econ\n            WHERE since_launch AND is_night\n            GROUP BY city\n        )\n        SELECT o.city,\n               round((o.variable_cm - c.night_store_cost) / o.orders, 2) AS night_cm_per_order\n        FROM city_orders o\n        JOIN city_cost c USING (city)\n        ORDER BY night_cm_per_order ASC\n        LIMIT 1;",
+      "interpretation": "The weakest city is the first place to consolidate night stores or raise the night basket. The ranking uses the fully loaded margin, so a city with thin night volume looks worse even if its variable margin is similar."
+    },
+    {
+      "id": "q08",
+      "number": 8,
+      "question": "What is the night repeat rate?",
+      "answer": "85.72%",
+      "methodology": "Among customers with at least one delivered night order since launch, the repeat rate is the share with two or more delivered night orders. Customers who never ordered at night are not in the denominator.",
+      "sql": "WITH counts AS (\n            SELECT customer_id, count(*) AS night_orders\n            FROM delivered_econ\n            WHERE since_launch AND is_night\n            GROUP BY customer_id\n        )\n        SELECT round(100.0 * avg(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END), 2) AS night_repeat_rate_pct\n        FROM counts;",
+      "interpretation": "This describes habit among people who have already tried the night service. It is not a causal estimate of the launch, because trying night is a choice."
+    },
+    {
+      "id": "q09",
+      "number": 9,
+      "question": "What is the refund rate for night and for day orders since launch?",
+      "answer": "Night 2.72%; day 1.81%",
+      "methodology": "Refunded GMV is the absolute value of refund amounts linked to delivered orders in that daypart since launch. The rate divides that by the GMV of those same orders. Daypart follows the original order time, not the refund timestamp.",
+      "sql": "SELECT\n            round(100.0 * abs(sum(CASE WHEN is_night THEN refund_gmv END))\n                / sum(CASE WHEN is_night THEN gmv END), 2) AS night_refund_rate_pct,\n            round(100.0 * abs(sum(CASE WHEN NOT is_night THEN refund_gmv END))\n                / sum(CASE WHEN NOT is_night THEN gmv END), 2) AS day_refund_rate_pct\n        FROM delivered_econ\n        WHERE since_launch;",
+      "interpretation": "A higher night refund rate consumes goods margin as well as customer trust, and it is already inside the contribution-margin formula."
+    },
+    {
+      "id": "q10",
+      "number": 10,
+      "question": "How many duplicate order rows did you remove?",
+      "answer": "3,702",
+      "methodology": "A duplicate row is an extra raw row with an order_id that already appears. Both exact copies and twins that differ only by a UTC/IST timestamp or a city alias are removed. One row is kept per order_id. The count is computed on the raw file, before test-order removal.",
+      "sql": "SELECT count(*) - count(DISTINCT order_id) AS duplicate_rows_removed\n        FROM raw_orders;",
+      "interpretation": "Keeping both copies would double-count GMV, cost and the experiment numerator for those orders."
+    },
+    {
+      "id": "q11",
+      "number": 11,
+      "question": "How many raw rows have timestamps stamped in UTC?",
+      "answer": "102,224",
+      "methodology": "A raw timestamp is stamped in UTC when it ends in Z. In this file that flag matches source_system = legacy_pos on every row. The count is taken before deduplication, so a UTC twin of an IST row is still counted.",
+      "sql": "SELECT count(*) AS utc_rows\n        FROM raw_orders\n        WHERE right(created_at, 1) = 'Z';",
+      "interpretation": "Those rows are converted to IST before night and launch are decided. Using them as naive clocks would move evening orders into the night window."
+    },
+    {
+      "id": "q12",
+      "number": 12,
+      "question": "Night orders per assigned user in the free-delivery and control groups, and the % lift.",
+      "answer": "Free delivery 0.7467; control 0.6501; lift 14.85% (95% bootstrap CI 10.15% to 19.67%).",
+      "methodology": "The denominator is every assigned customer, including people who placed no night order. The numerator is delivered night orders since launch. Lift is the free-delivery mean divided by the control mean, minus one. The Welch test is on the difference in means. The interval on the lift is a 2,000-draw bootstrap percentile interval.",
+      "sql": "WITH night AS (\n            SELECT customer_id, count(*) AS night_orders\n            FROM delivered_econ\n            WHERE since_launch AND is_night\n            GROUP BY customer_id\n        ),\n        rates AS (\n            SELECT e.experiment_group,\n                   count(*) AS assigned_users,\n                   coalesce(sum(n.night_orders), 0) AS night_orders,\n                   coalesce(sum(n.night_orders), 0) * 1.0 / count(*) AS per_user\n            FROM experiment e\n            LEFT JOIN night n USING (customer_id)\n            GROUP BY e.experiment_group\n        )\n        SELECT\n            max(CASE WHEN experiment_group = 'free_delivery' THEN round(per_user, 4) END) AS free_per_user,\n            max(CASE WHEN experiment_group = 'control' THEN round(per_user, 4) END) AS control_per_user,\n            round(100.0 * (\n                max(CASE WHEN experiment_group = 'free_delivery' THEN per_user END)\n                / max(CASE WHEN experiment_group = 'control' THEN per_user END) - 1\n            ), 2) AS lift_pct\n        FROM rates;",
+      "interpretation": "The assignment lift is statistically distinguishable from zero. A higher order count is not by itself a profit result: free delivery also removes fee revenue, and the night-store cost does not depend on which group a customer was assigned to."
+    }
+  ]
+}
